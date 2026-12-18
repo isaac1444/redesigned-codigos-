@@ -1,0 +1,262 @@
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bienvenido Programador</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #0b1120;
+    color: white;
+}
+
+header {
+    background: linear-gradient(120deg,#0066ff,#00b4ff);
+    padding: 30px 15px;
+    text-align: center;
+}
+
+header h1 { margin: 0; font-size: 32px; }
+
+main {
+    max-width: 1000px;
+    margin: auto;
+    padding: 22px;
+}
+
+.panel {
+    background: #17243a;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 22px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 12px;
+    margin: 7px 0 14px;
+    border: 1px solid #34445c;
+    border-radius: 7px;
+    background: #0b1120;
+    color: white;
+}
+
+textarea {
+    min-height: 220px;
+    font-family: Consolas, monospace;
+    color: #65ffae;
+    resize: vertical;
+}
+
+button {
+    padding: 11px 16px;
+    border: 0;
+    border-radius: 7px;
+    background: #087cff;
+    color: white;
+    cursor: pointer;
+    margin: 4px;
+}
+
+button:hover { background: #005ac2; }
+
+.proyecto {
+    background: #17243a;
+    padding: 17px;
+    margin: 13px 0;
+    border-radius: 10px;
+    border-left: 4px solid #008cff;
+}
+
+pre {
+    background: #080e18;
+    color: #65ffae;
+    padding: 15px;
+    border-radius: 8px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+small { color: #9eacc0; }
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🤖 BIENVENIDO PROGRAMADOR</h1>
+    <p>Tu biblioteca personal de programación Arduino</p>
+</header>
+
+<main>
+
+<section class="panel">
+    <h2>💾 Guardar nuevo proyecto</h2>
+
+    <label>Nombre del proyecto</label>
+    <input id="nombre" placeholder="Ejemplo: Display de 7 segmentos">
+
+    <label>Categoría</label>
+    <select id="categoria">
+        <option>Arduino</option>
+        <option>Motores</option>
+        <option>LEDs</option>
+        <option>Sensores</option>
+        <option>Robótica</option>
+        <option>Otros proyectos</option>
+    </select>
+
+    <label>Tu código</label>
+    <textarea id="codigo" placeholder="// Escribe aquí tu código Arduino"></textarea>
+
+    <button onclick="guardar()">💾 Guardar proyecto</button>
+    <button onclick="cancelarEdicion()">Limpiar</button>
+    <p id="estado"></p>
+</section>
+
+<section class="panel">
+    <h2>📚 Mis proyectos</h2>
+
+    <input id="buscar" placeholder="🔍 Buscar proyecto..."
+    oninput="mostrar()">
+
+    <div id="lista"></div>
+</section>
+
+</main>
+
+<script>
+
+let proyectos = JSON.parse(
+    localStorage.getItem("misProyectos") || "[]"
+);
+
+let editando = null;
+
+function guardar() {
+    let nombre = document.getElementById("nombre").value.trim();
+    let categoria = document.getElementById("categoria").value;
+    let codigo = document.getElementById("codigo").value;
+
+    if (!nombre || !codigo.trim()) {
+        alert("Completa el nombre y el código.");
+        return;
+    }
+
+    if (editando === null) {
+        proyectos.push({nombre, categoria, codigo});
+    } else {
+        proyectos[editando] = {nombre, categoria, codigo};
+        editando = null;
+    }
+
+    localStorage.setItem("misProyectos", JSON.stringify(proyectos));
+
+    document.getElementById("estado").textContent = "¡Proyecto guardado!";
+    cancelarEdicion();
+    mostrar();
+}
+
+function mostrar() {
+    let lista = document.getElementById("lista");
+    let busqueda = document.getElementById("buscar").value.toLowerCase();
+
+    lista.innerHTML = "";
+
+    proyectos.forEach((p, i) => {
+        if ((p.nombre + " " + p.categoria).toLowerCase().includes(busqueda)) {
+            let tarjeta = document.createElement("div");
+            tarjeta.className = "proyecto";
+
+            let titulo = document.createElement("h3");
+            titulo.textContent = p.nombre;
+
+            let tipo = document.createElement("small");
+            tipo.textContent = "Categoría: " + p.categoria;
+
+            let contenido = document.createElement("pre");
+            contenido.textContent = p.codigo;
+
+            let copiar = document.createElement("button");
+            copiar.textContent = "📋 Copiar";
+            copiar.onclick = () => {
+                navigator.clipboard.writeText(p.codigo)
+                    .then(() => alert("Código copiado"));
+            };
+
+            let descargar = document.createElement("button");
+            descargar.textContent = "⬇ Descargar .ino";
+            descargar.onclick = () => descargarCodigo(p);
+
+            let editar = document.createElement("button");
+            editar.textContent = "✏️ Editar";
+            editar.onclick = () => editarProyecto(i);
+
+            let eliminar = document.createElement("button");
+            eliminar.textContent = "🗑 Eliminar";
+            eliminar.onclick = () => eliminarProyecto(i);
+
+            tarjeta.append(titulo, tipo, contenido,
+                copiar, descargar, editar, eliminar);
+
+            lista.appendChild(tarjeta);
+        }
+    });
+
+    if (!lista.children.length) {
+        lista.textContent = "Todavía no hay proyectos guardados.";
+    }
+}
+
+function editarProyecto(i) {
+    let p = proyectos[i];
+
+    document.getElementById("nombre").value = p.nombre;
+    document.getElementById("categoria").value = p.categoria;
+    document.getElementById("codigo").value = p.codigo;
+
+    editando = i;
+    window.scrollTo({top: 0, behavior: "smooth"});
+}
+
+function eliminarProyecto(i) {
+    if (confirm("¿Quieres eliminar este proyecto?")) {
+        proyectos.splice(i, 1);
+        localStorage.setItem("misProyectos", JSON.stringify(proyectos));
+        mostrar();
+    }
+}
+
+function descargarCodigo(p) {
+    let archivo = new Blob([p.codigo], {
+        type: "text/plain;charset=utf-8"
+    });
+
+    let enlace = document.createElement("a");
+    enlace.href = URL.createObjectURL(archivo);
+    enlace.download = p.nombre.replace(/[^a-z0-9_-]/gi, "_") + ".ino";
+    enlace.click();
+    URL.revokeObjectURL(enlace.href);
+}
+
+function cancelarEdicion() {
+    editando = null;
+    document.getElementById("nombre").value = "";
+    document.getElementById("codigo").value = "";
+}
+
+mostrar();
+
+</script>
+
+</body>
+</html>
